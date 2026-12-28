@@ -120,6 +120,37 @@ Các service dùng chung. Mỗi service có một repo và một image OCI, đ�
 | `platform-gateway` | Spring Cloud Gateway: kiểm JWT và `aud`, định tuyến, rate limit; không phân quyền (ADR-0010) |
 | `platform-admin` | Console cho người vận hành platform (Next.js): tài khoản, client, role, tenant, IdP, phân quyền (IAM). Trước đây là `platform-auth-admin` |
 
+### Module chạy ở đâu
+
+Có ba loại, không trộn khi lập kế hoạch hay ghi việc còn thiếu:
+
+| Loại | Nghĩa | Gồm |
+|---|---|---|
+| **Service** | Tiến trình riêng, có image, mọi app gọi qua mạng | `platform-auth-server`, `platform-iam-server`, `platform-gateway`, `platform-services`, `platform-admin` |
+| **Thư viện** | Luôn nằm trong app, chạy cùng tiến trình với app | `platform-core`, `-web`, `-security`, `-jpa`, `-messaging`, `-scheduling`, `-observability`, `-ratelimit`, `-audit`, `-privacy`, `-ops`, `-licensing`, `-webhooks-inbound`, `platform-report`, `platform-expression`, `platform-test`; mọi package `@vyforge/*` |
+| **Module** | Starter có bảng và API riêng, chọn một trong hai chỗ chạy: nhúng trong app, hoặc trong `platform-services` | Bảng dưới |
+
+**Chọn chỗ chạy cho module:** một app dùng thì nhúng. Từ hai app cần **chung dữ liệu** thì chạy ở `platform-services`; nhúng ở cả
+hai app là hai bộ bảng, hai bộ cấu hình, không chia sẻ gì với nhau. App đặt `vyforge.<module>.mode=remote` thì gọi module ở server
+bằng cùng interface Java như khi nhúng.
+
+Cột "App gọi từ xa" là hiện trạng code của platform-java 0.18.3. "Chưa có" nghĩa là module chạy được trong `platform-services` và có
+REST, nhưng starter không có client `remote`, nên app thứ hai chưa dùng chung được bằng interface Java.
+
+| Module | Chỗ chạy | App gọi từ xa |
+|---|---|---|
+| `authz` | Nhúng, hoặc `platform-iam-server` | Có |
+| `ai`, `calendar`, `ekyc`, `features`, `forms`, `master-data`, `organization`, `privacy-dsr`, `sequence`, `settings` | Cả hai | Có |
+| `search` | Cả hai | Có, nhưng định nghĩa phải khai ở server và thay đổi gửi đi chưa qua outbox |
+| `cms-content` | Cả hai | Chỉ đọc nội dung (`ContentDelivery`) |
+| `collaboration` | Cả hai | Chỉ ghi hoạt động (`ActivityRecorder`, qua Kafka, chưa qua outbox) |
+| `realtime` | Cả hai | Có, bằng `mode=publisher` qua Valkey |
+| `files`, `notification`, `webhooks`, `payment` | Cả hai | **Chưa có**, dù đã thiết kế ([platform-services §3.5](design/platform-services.md#35-chế-độ-remote-của-starter)) |
+| `api-access`, `automation`, `billing`, `einvoice`, `esign`, `workflow` | Cả hai | **Chưa có** |
+| `tenant-lifecycle` | Phần điều khiển thường ở `platform-services` | App tham gia bằng `mode=participant` |
+| `export` | Chỉ nhúng cho loại xuất, nhập của app; server chạy job, lịch và báo cáo chung (D10) | Không cần |
+| `custom-fields` | Chỉ nhúng, cùng database với bảng nghiệp vụ (C10) | Không cần. `platform-services` vẫn nhận tên module này, đề nghị bỏ |
+
 Kế hoạch thêm, gộp, đổi tên và bỏ module đến cuối 2027 nằm ở [MODULE_PLAN.md](MODULE_PLAN.md). Kế hoạch đó gồm cả việc đưa CI/CD và registry ra khỏi GitHub.
 
 ## Delivery
