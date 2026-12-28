@@ -13,6 +13,9 @@ hợp, chế độ triển khai, trạng thái. Nguồn sự thật là code tr�
 | platform-auth-server | **0.2.1** | parent 0.15.0 |
 | platform-web (`@vyforge/*`) | theo từng package | vd. `admin-shell` 0.3.0, `admin-kit` 0.2.0, `ui` 0.5.0, `api-client` 0.6.0, `iam` 0.5.0 |
 
+Module nào là service, thư viện hay chạy được cả hai kiểu: xem
+[Module chạy ở đâu](../ARCHITECTURE.md#module-chạy-ở-đâu).
+
 ## Mục lục
 
 ### a. Nền tảng và hạ tầng
